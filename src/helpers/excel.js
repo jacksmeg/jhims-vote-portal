@@ -145,7 +145,7 @@ async function ensureVoterTemplate(templatePath) {
     },
     {
       step: "2",
-      guidance: "Enter the phone_number that should be used during voter login.",
+      guidance: "Enter the staff member's registered phone_number. OTP codes are sent to this number if OTP verification is enabled.",
     },
     {
       step: "3",
