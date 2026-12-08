@@ -32,6 +32,7 @@
       : electionState.isClosed
         ? "Voting window closed"
         : "Election setup in progress";
+  const usernameStaffIdLogin = voterLoginMethod === "username_staff_id";
   const loginButtonLabel = otpEnabled ? "Request Code" : "Login";
   const loginLoadingLabel = otpEnabled ? "Requesting code..." : "Signing in...";
   const loginIntroCopy = otpEnabled
@@ -185,6 +186,13 @@
                   />
                 </div>
               </label>
+
+              <% if (usernameStaffIdLogin) { %>
+                <label class="auth-field">
+                  <span>USERNAME (FULL NAME ON VOTER RECORD)</span>
+                  <div class="auth-field__control"><input name="username" placeholder="Enter your full name" autocomplete="name" required /></div>
+                </label>
+              <% } %>
 
               <%- include("partials/captcha-widget") %>
 
@@ -353,6 +361,13 @@
               />
             </div>
           </label>
+
+          <% if (usernameStaffIdLogin) { %>
+            <label class="auth-mobile-field">
+              <span>Username (full name on voter record)</span>
+              <div class="auth-mobile-field__control"><input name="username" placeholder="Enter your full name" autocomplete="name" required /></div>
+            </label>
+          <% } %>
 
           <%- include("partials/captcha-widget") %>
 
