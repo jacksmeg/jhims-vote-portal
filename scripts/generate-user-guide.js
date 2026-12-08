@@ -175,7 +175,7 @@ function buildGuide() {
   sectionTitle(doc, "5. Managing Voters");
   bulletList(doc, [
     "Download the staff login Excel template from the Voters page.",
-    "Import voters from Excel or CSV using staff_id and phone_number columns.",
+    "Import voters from Excel or CSV using staff_id, phone_number, and first_name columns. If first_name is blank, the first word of full_name is used.",
     "Add a voter manually inside the admin page.",
     "Edit a voter record during setup before voting opens.",
     "Clear the imported voter list during setup if you want to start the voter list again.",
