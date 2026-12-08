@@ -45,7 +45,7 @@
           <span>Staff voter login method</span>
           <select name="voterLoginMethod">
             <option value="staff_id_phone" <%= settings.voterLoginMethod !== 'username_staff_id' ? 'selected' : '' %>>Staff ID and registered phone number</option>
-            <option value="username_staff_id" <%= settings.voterLoginMethod === 'username_staff_id' ? 'selected' : '' %>>Username (full name on voter record) and Staff ID</option>
+            <option value="username_staff_id" <%= settings.voterLoginMethod === 'username_staff_id' ? 'selected' : '' %>>First name and Staff ID</option>
           </select>
         </label>
         <p>Applies immediately, including while voting is open. The username must match the full name in the voter list.</p>
