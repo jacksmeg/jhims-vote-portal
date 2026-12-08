@@ -45,7 +45,7 @@ function readWorksheetRows(worksheet) {
   return rows;
 }
 
-async function parseVoterWorkbook(filePath) {
+async function parseVoterWorkbook(filePath, options = {}) {
   const workbook = new ExcelJS.Workbook();
   const extension = path.extname(filePath).toLowerCase();
 
@@ -55,7 +55,7 @@ async function parseVoterWorkbook(filePath) {
     await workbook.xlsx.readFile(filePath);
   }
 
-  const worksheet = workbook.worksheets[0];
+  const worksheet = workbook.getWorksheet("Voters") || workbook.worksheets[0];
 
   if (!worksheet) {
     throw new Error("The uploaded workbook does not contain any sheets.");
@@ -74,7 +74,9 @@ async function parseVoterWorkbook(filePath) {
     headers[columnNumber - 1] = normalizeHeader(getCellText(cell));
   });
 
-  const requiredHeaders = ["staff_id", "phone_number"];
+  const requiredHeaders = options.loginMethod === "username_staff_id"
+    ? ["staff_id", "first_name", "full_name"]
+    : ["staff_id", "phone_number"];
   const missingHeaders = requiredHeaders.filter((header) => !headers.includes(header));
 
   if (missingHeaders.length > 0) {
@@ -112,6 +114,60 @@ async function parseVoterWorkbook(filePath) {
   }
 
   return parsedRows;
+}
+
+async function buildVoterImportTemplate(loginMethod = "staff_id_phone") {
+  const firstNameLogin = loginMethod === "username_staff_id";
+  const workbook = new ExcelJS.Workbook();
+  const instructions = workbook.addWorksheet("Instructions");
+  const worksheet = workbook.addWorksheet("Voters");
+
+  instructions.columns = [
+    { header: "Step", key: "step", width: 18 },
+    { header: "Guidance", key: "guidance", width: 76 },
+  ];
+  instructions.addRows(firstNameLogin ? [
+    { step: "1", guidance: "Enter each staff member's unique staff_id." },
+    { step: "2", guidance: "Enter first_name exactly as the staff member will type it when signing in." },
+    { step: "3", guidance: "Enter full_name so the complete staff name is saved in the voter record." },
+    { step: "4", guidance: "phone_number is optional in this login mode. Add it if available for future switching to phone login." },
+    { step: "5", guidance: "Do not repeat the same staff_id in more than one row." },
+  ] : [
+    { step: "1", guidance: "Enter each staff member's unique staff_id." },
+    { step: "2", guidance: "Enter the registered phone_number used for voter login." },
+    { step: "3", guidance: "full_name is optional and will be saved in the voter record when supplied." },
+    { step: "4", guidance: "Do not repeat the same staff_id in more than one row." },
+  ]);
+  instructions.getRow(1).font = { bold: true };
+  instructions.views = [{ state: "frozen", ySplit: 1 }];
+
+  const headers = firstNameLogin
+    ? [
+        { header: "staff_id", key: "staff_id", width: 18 },
+        { header: "first_name", key: "first_name", width: 20 },
+        { header: "full_name", key: "full_name", width: 28 },
+        { header: "phone_number", key: "phone_number", width: 18 },
+        { header: "department", key: "department", width: 22 },
+      ]
+    : [
+        { header: "staff_id", key: "staff_id", width: 18 },
+        { header: "phone_number", key: "phone_number", width: 18 },
+        { header: "full_name", key: "full_name", width: 28 },
+        { header: "first_name", key: "first_name", width: 20 },
+        { header: "department", key: "department", width: 22 },
+      ];
+  worksheet.columns = headers;
+  worksheet.addRow({
+    staff_id: "STF0234",
+    first_name: "Sample",
+    full_name: "Sample Staff Member",
+    phone_number: firstNameLogin ? "" : "0240000000",
+    department: "Operations",
+  });
+  worksheet.getRow(1).font = { bold: true };
+  worksheet.views = [{ state: "frozen", ySplit: 1 }];
+
+  return workbook.xlsx.writeBuffer();
 }
 
 async function ensureVoterTemplate(templatePath) {
@@ -186,6 +242,7 @@ async function ensureVoterTemplate(templatePath) {
 }
 
 module.exports = {
+  buildVoterImportTemplate,
   ensureVoterTemplate,
   parseVoterWorkbook,
 };
