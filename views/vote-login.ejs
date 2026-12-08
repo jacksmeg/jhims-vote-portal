@@ -109,8 +109,7 @@
             </h1>
 
             <p>
-              Sign in with your staff ID and registered phone number to access the election
-              ballot securely.
+              Sign in with your <%= usernameStaffIdLogin ? "first name and staff ID" : "staff ID and registered phone number" %> to access the election ballot securely.
             </p>
 
             <div class="auth-schedule-card">
@@ -189,8 +188,8 @@
 
               <% if (usernameStaffIdLogin) { %>
                 <label class="auth-field">
-                  <span>USERNAME (FULL NAME ON VOTER RECORD)</span>
-                  <div class="auth-field__control"><input name="username" placeholder="Enter your full name" autocomplete="name" required /></div>
+                  <span>FIRST NAME</span>
+                  <div class="auth-field__control"><input name="firstName" placeholder="Enter your first name" autocomplete="given-name" required /></div>
                 </label>
               <% } %>
 
