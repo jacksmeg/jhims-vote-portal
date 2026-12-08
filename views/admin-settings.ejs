@@ -39,6 +39,18 @@
   <div class="settings-two-column">
     <article class="settings-panel">
       <div class="settings-panel__heading"><h3>Election identity</h3><p>This name appears across the public portal, ballot, and result reports.</p></div>
+      <form class="settings-form" action="/admin/settings/voter-login" method="post">
+        <input type="hidden" name="returnTo" value="/admin/settings#general" />
+        <label class="field">
+          <span>Staff voter login method</span>
+          <select name="voterLoginMethod">
+            <option value="staff_id_phone" <%= settings.voterLoginMethod !== 'username_staff_id' ? 'selected' : '' %>>Staff ID and registered phone number</option>
+            <option value="username_staff_id" <%= settings.voterLoginMethod === 'username_staff_id' ? 'selected' : '' %>>Username (full name on voter record) and Staff ID</option>
+          </select>
+        </label>
+        <p>Applies immediately, including while voting is open. The username must match the full name in the voter list.</p>
+        <button class="settings-primary-button" type="submit">Save Voter Login Method</button>
+      </form>
       <form class="settings-form" action="/admin/settings" method="post">
         <input type="hidden" name="returnTo" value="/admin/settings#general" />
         <input type="hidden" name="opensAt" value="<%= settings.opensAt %>" />
