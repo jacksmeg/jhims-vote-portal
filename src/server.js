@@ -9033,6 +9033,7 @@ app.get("/admin/voters", requireAdmin, (req, res) => {
     voters,
     metrics,
     voterActivity,
+    voterLoginMethod: getVoterLoginMethod(),
     templatePath: "/admin/voters/import-template",
   });
 });
