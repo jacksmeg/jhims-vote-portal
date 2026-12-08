@@ -6401,6 +6401,12 @@ app.get("/demo/how-to-vote", (req, res) => {
   });
 });
 
+function getVoterLoginMethod() {
+  return getSetting("voter_login_method") === "username_staff_id"
+    ? "username_staff_id"
+    : "staff_id_phone";
+}
+
 app.get("/vote/login", (req, res) => {
   if (req.session.voter) {
     return res.redirect("/vote");
@@ -6410,22 +6416,28 @@ app.get("/vote/login", (req, res) => {
     return res.redirect("/vote/verify-otp");
   }
 
-  const otpEnabled = isOtpVerificationEnabled();
+  const voterLoginMethod = getVoterLoginMethod();
+  const otpEnabled = voterLoginMethod === "staff_id_phone" && isOtpVerificationEnabled();
   return res.render("vote-login", {
     pageTitle: "Voter Login",
     otpEnabled,
+    voterLoginMethod,
   });
 });
 
 app.post("/vote/login", requireCaptcha("voter_login"), async (req, res) => {
+  const voterLoginMethod = getVoterLoginMethod();
   const staffId = normalizeStaffId(req.body.staffId);
+  const username = String(req.body.username || "").trim();
   const phoneNumber = normalizePhoneNumber(req.body.phoneNumber);
   const settings = getElectionSettings();
   const electionState = computeElectionState(settings);
   const otpConfig = getOtpConfig();
 
-  if (!staffId || !phoneNumber) {
-    setFlash(req, "error", "Enter both your staff ID and phone number.");
+  if (!staffId || (voterLoginMethod === "username_staff_id" ? !username : !phoneNumber)) {
+    setFlash(req, "error", voterLoginMethod === "username_staff_id"
+      ? "Enter both your username and staff ID."
+      : "Enter both your staff ID and phone number.");
     return res.redirect("/vote/login");
   }
 
@@ -6453,14 +6465,18 @@ app.post("/vote/login", requireCaptcha("voter_login"), async (req, res) => {
     return res.redirect("/vote/login");
   }
 
-  if (voterRecord.phoneNumber !== phoneNumber) {
+  if (voterLoginMethod === "username_staff_id"
+      ? voterRecord.fullName.trim().toLocaleLowerCase() !== username.toLocaleLowerCase()
+      : voterRecord.phoneNumber !== phoneNumber) {
     logAudit(req, "voter", staffId, "voter_login_failed", {
-      reason: "phone_number_mismatch",
+      reason: voterLoginMethod === "username_staff_id" ? "username_mismatch" : "phone_number_mismatch",
     });
     setFlash(
       req,
       "error",
-      "The phone number does not match the registered record for this staff ID.",
+      voterLoginMethod === "username_staff_id"
+        ? "The username does not match the registered name for this staff ID."
+        : "The phone number does not match the registered record for this staff ID.",
     );
     return res.redirect("/vote/login");
   }
@@ -6473,7 +6489,7 @@ app.post("/vote/login", requireCaptcha("voter_login"), async (req, res) => {
     return res.redirect("/vote/login");
   }
 
-  if (isOtpVerificationEnabled(otpConfig)) {
+  if (voterLoginMethod === "staff_id_phone" && isOtpVerificationEnabled(otpConfig)) {
     const smsPhoneNumber = toSmsPhoneNumber(phoneNumber);
 
     if (!smsPhoneNumber) {
@@ -6529,6 +6545,7 @@ app.post("/vote/login", requireCaptcha("voter_login"), async (req, res) => {
 
   beginAuthenticatedVoterSession(req, voterRecord);
   logAudit(req, "voter", staffId, "voter_login_success", {
+    loginMethod: voterLoginMethod,
     otpProvider: "disabled",
   });
   return res.redirect("/vote");
@@ -8536,6 +8553,19 @@ app.post("/admin/nominations/:id/publish", requireAdmin, (req, res) => {
   }
 
   return res.redirect(`/admin/nominations/${nominationId}`);
+});
+
+app.post("/admin/settings/voter-login", requireAdmin, (req, res) => {
+  const method = String(req.body.voterLoginMethod || "");
+  if (!["staff_id_phone", "username_staff_id"].includes(method)) {
+    setFlash(req, "error", "Choose a valid voter login method.");
+    return res.redirect("/admin/settings#general");
+  }
+
+  setSetting("voter_login_method", method);
+  logAudit(req, "admin", req.session.admin.username, "voter_login_method_updated", { method });
+  setFlash(req, "success", "Voter login method updated.");
+  return res.redirect("/admin/settings#general");
 });
 
 app.post("/admin/settings", requireAdmin, (req, res) => {
