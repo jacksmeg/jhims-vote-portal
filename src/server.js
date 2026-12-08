@@ -6402,7 +6402,7 @@ app.get("/demo/how-to-vote", (req, res) => {
 });
 
 function getVoterLoginMethod() {
-  return getSetting("voter_login_method") === "username_staff_id"
+  return getAllSettings().voter_login_method === "username_staff_id"
     ? "username_staff_id"
     : "staff_id_phone";
 }
