@@ -420,14 +420,17 @@
 
           <div class="voter-side-card__field-grid">
             <label class="field">
-              <span>Full Name</span>
-              <input
-                name="fullName"
-                placeholder="Staff full name"
-                <%= electionState.canEditSetup ? '' : 'disabled' %>
-              />
+              <span>First Name</span>
+              <input name="firstName" placeholder="Name staff will enter to sign in" <%= electionState.canEditSetup ? '' : 'disabled' %> />
             </label>
 
+            <label class="field">
+              <span>Full Name</span>
+              <input name="fullName" placeholder="Staff full name" <%= electionState.canEditSetup ? '' : 'disabled' %> />
+            </label>
+          </div>
+
+          <div class="voter-side-card__field-grid">
             <label class="field">
               <span>Department</span>
               <input
