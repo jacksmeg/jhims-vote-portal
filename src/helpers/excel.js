@@ -116,7 +116,16 @@ async function parseVoterWorkbook(filePath) {
 
 async function ensureVoterTemplate(templatePath) {
   if (fs.existsSync(templatePath)) {
-    return;
+    const existingWorkbook = new ExcelJS.Workbook();
+    await existingWorkbook.xlsx.readFile(templatePath);
+    const existingSheet = existingWorkbook.getWorksheet("Voters") || existingWorkbook.worksheets[0];
+    const existingHeaders = [];
+    existingSheet?.getRow(1).eachCell({ includeEmpty: true }, (cell) => {
+      existingHeaders.push(normalizeHeader(getCellText(cell)));
+    });
+    if (existingHeaders.includes("first_name")) {
+      return;
+    }
   }
 
   fs.mkdirSync(path.dirname(templatePath), { recursive: true });
@@ -136,14 +145,18 @@ async function ensureVoterTemplate(templatePath) {
     },
     {
       step: "2",
-      guidance: "Enter the phone_number that should be used during voter login.",
+      guidance: "Enter the staff member's registered phone_number. OTP codes are sent to this number if OTP verification is enabled.",
     },
     {
       step: "3",
-      guidance: "Optional columns full_name and department can be filled to make admin records easier to review.",
+      guidance: "Enter first_name as staff should type it when signing in. If first_name is missing, the first word of full_name is used.",
     },
     {
       step: "4",
+      guidance: "Optional columns full_name and department can be filled to make admin records easier to review.",
+    },
+    {
+      step: "5",
       guidance: "Do not repeat the same staff_id in more than one row.",
     },
   ]);
@@ -153,6 +166,7 @@ async function ensureVoterTemplate(templatePath) {
   worksheet.columns = [
     { header: "staff_id", key: "staff_id", width: 18 },
     { header: "phone_number", key: "phone_number", width: 18 },
+    { header: "first_name", key: "first_name", width: 20 },
     { header: "full_name", key: "full_name", width: 28 },
     { header: "department", key: "department", width: 22 },
   ];
@@ -160,6 +174,7 @@ async function ensureVoterTemplate(templatePath) {
   worksheet.addRow({
     staff_id: "STF0234",
     phone_number: "0240000000",
+    first_name: "Sample",
     full_name: "Sample Staff Member",
     department: "Operations",
   });

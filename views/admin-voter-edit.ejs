@@ -29,6 +29,11 @@
 
     <div class="form-grid">
       <label class="field">
+        <span>First Name</span>
+        <input name="firstName" value="<%= voter.firstName %>" <%= electionState.canEditSetup ? '' : 'disabled' %> />
+      </label>
+
+      <label class="field">
         <span>Full Name</span>
         <input name="fullName" value="<%= voter.fullName %>" <%= electionState.canEditSetup ? '' : 'disabled' %> />
       </label>

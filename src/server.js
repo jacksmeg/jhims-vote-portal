@@ -6428,15 +6428,15 @@ app.get("/vote/login", (req, res) => {
 app.post("/vote/login", requireCaptcha("voter_login"), async (req, res) => {
   const voterLoginMethod = getVoterLoginMethod();
   const staffId = normalizeStaffId(req.body.staffId);
-  const username = String(req.body.username || "").trim();
+  const firstName = String(req.body.firstName || req.body.username || "").trim();
   const phoneNumber = normalizePhoneNumber(req.body.phoneNumber);
   const settings = getElectionSettings();
   const electionState = computeElectionState(settings);
   const otpConfig = getOtpConfig();
 
-  if (!staffId || (voterLoginMethod === "username_staff_id" ? !username : !phoneNumber)) {
+  if (!staffId || (voterLoginMethod === "username_staff_id" ? !firstName : !phoneNumber)) {
     setFlash(req, "error", voterLoginMethod === "username_staff_id"
-      ? "Enter both your username and staff ID."
+      ? "Enter your first name and staff ID."
       : "Enter both your staff ID and phone number.");
     return res.redirect("/vote/login");
   }
@@ -6451,6 +6451,7 @@ app.post("/vote/login", requireCaptcha("voter_login"), async (req, res) => {
       id,
       staff_id AS staffId,
       phone_number AS phoneNumber,
+      first_name AS firstName,
       full_name AS fullName,
       has_voted AS hasVoted
     FROM voters
@@ -6466,16 +6467,16 @@ app.post("/vote/login", requireCaptcha("voter_login"), async (req, res) => {
   }
 
   if (voterLoginMethod === "username_staff_id"
-      ? voterRecord.fullName.trim().toLocaleLowerCase() !== username.toLocaleLowerCase()
+      ? voterRecord.firstName.trim().toLocaleLowerCase() !== firstName.toLocaleLowerCase()
       : voterRecord.phoneNumber !== phoneNumber) {
     logAudit(req, "voter", staffId, "voter_login_failed", {
-      reason: voterLoginMethod === "username_staff_id" ? "username_mismatch" : "phone_number_mismatch",
+      reason: voterLoginMethod === "username_staff_id" ? "first_name_mismatch" : "phone_number_mismatch",
     });
     setFlash(
       req,
       "error",
       voterLoginMethod === "username_staff_id"
-        ? "The username does not match the registered name for this staff ID."
+        ? "The first name does not match the registered record for this staff ID."
         : "The phone number does not match the registered record for this staff ID.",
     );
     return res.redirect("/vote/login");
@@ -9098,6 +9099,7 @@ app.post("/admin/voters", requireAdmin, (req, res) => {
   const staffId = normalizeStaffId(req.body.staffId);
   const phoneNumber = normalizePhoneNumber(req.body.phoneNumber);
   const fullName = String(req.body.fullName || "").trim();
+  const firstName = String(req.body.firstName || fullName.split(/\s+/)[0] || "").trim();
   const department = String(req.body.department || "").trim();
 
   if (!staffId || !isLikelyPhoneNumber(phoneNumber)) {
@@ -9115,14 +9117,15 @@ app.post("/admin/voters", requireAdmin, (req, res) => {
       INSERT INTO voters (
         staff_id,
         phone_number,
+        first_name,
         full_name,
         department,
         has_voted,
         created_at,
         updated_at
       )
-      VALUES (?, ?, ?, ?, 0, ?, ?)
-    `).run(staffId, phoneNumber, fullName, department, timestamp, timestamp);
+      VALUES (?, ?, ?, ?, ?, 0, ?, ?)
+    `).run(staffId, phoneNumber, firstName, fullName, department, timestamp, timestamp);
 
     logAudit(req, "admin", req.session.admin.username, "voter_added_manually", {
       staffId,
@@ -9164,10 +9167,15 @@ app.post(
         const staffId = normalizeStaffId(row.staff_id);
         const phoneNumber = normalizePhoneNumber(row.phone_number);
         const fullName = String(row.full_name || "").trim();
+        const firstName = String(row.first_name || fullName.split(/\s+/)[0] || "").trim();
         const department = String(row.department || "").trim();
 
         if (!staffId) {
           throw new Error(`Row ${row.__rowNumber}: staff_id is required.`);
+        }
+
+        if (!firstName) {
+          throw new Error(`Row ${row.__rowNumber}: first_name or full_name is required.`);
         }
 
         if (!isLikelyPhoneNumber(phoneNumber)) {
@@ -9185,6 +9193,7 @@ app.post(
         return {
           staffId,
           phoneNumber,
+          firstName,
           fullName,
           department,
         };
@@ -9207,21 +9216,24 @@ app.post(
             INSERT INTO voters (
               staff_id,
               phone_number,
+              first_name,
               full_name,
               department,
               has_voted,
               created_at,
               updated_at
             )
-            VALUES (?, ?, ?, ?, 0, ?, ?)
+            VALUES (?, ?, ?, ?, ?, 0, ?, ?)
             ON CONFLICT(staff_id) DO UPDATE SET
               phone_number = excluded.phone_number,
+              first_name = excluded.first_name,
               full_name = excluded.full_name,
               department = excluded.department,
               updated_at = excluded.updated_at
           `).run(
             row.staffId,
             row.phoneNumber,
+            row.firstName,
             row.fullName,
             row.department,
             timestamp,
@@ -9263,6 +9275,7 @@ app.get("/admin/voters/:id(\\d+)/edit", requireAdmin, (req, res) => {
       id,
       staff_id AS staffId,
       phone_number AS phoneNumber,
+      first_name AS firstName,
       full_name AS fullName,
       department,
       has_voted AS hasVoted
@@ -9303,6 +9316,7 @@ app.post("/admin/voters/:id(\\d+)", requireAdmin, (req, res) => {
   const staffId = normalizeStaffId(req.body.staffId);
   const phoneNumber = normalizePhoneNumber(req.body.phoneNumber);
   const fullName = String(req.body.fullName || "").trim();
+  const firstName = String(req.body.firstName || fullName.split(/\s+/)[0] || "").trim();
   const department = String(req.body.department || "").trim();
 
   if (!staffId || !isLikelyPhoneNumber(phoneNumber)) {
@@ -9331,11 +9345,12 @@ app.post("/admin/voters/:id(\\d+)", requireAdmin, (req, res) => {
     SET
       staff_id = ?,
       phone_number = ?,
+      first_name = ?,
       full_name = ?,
       department = ?,
       updated_at = ?
     WHERE id = ?
-  `).run(staffId, phoneNumber, fullName, department, nowIso(), voterId);
+  `).run(staffId, phoneNumber, firstName, fullName, department, nowIso(), voterId);
 
   logAudit(req, "admin", req.session.admin.username, "voter_updated", {
     voterId,

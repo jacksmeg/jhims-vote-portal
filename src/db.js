@@ -189,6 +189,7 @@ function initDatabase(defaultElectionName) {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       staff_id TEXT NOT NULL UNIQUE,
       phone_number TEXT NOT NULL,
+      first_name TEXT NOT NULL DEFAULT '',
       full_name TEXT NOT NULL DEFAULT '',
       department TEXT NOT NULL DEFAULT '',
       has_voted INTEGER NOT NULL DEFAULT 0 CHECK (has_voted IN (0, 1)),
@@ -393,6 +394,12 @@ function initDatabase(defaultElectionName) {
   migrateNominationsTable();
   migrateNominationApplicationNumbers();
   createNominationIndexes();
+
+  const voterColumns = db.prepare("PRAGMA table_info(voters)").all();
+  if (!voterColumns.some((column) => column.name === "first_name")) {
+    db.exec("ALTER TABLE voters ADD COLUMN first_name TEXT NOT NULL DEFAULT ''");
+  }
+  db.exec("UPDATE voters SET first_name = trim(substr(full_name, 1, instr(trim(full_name) || ' ', ' ') - 1)) WHERE trim(first_name) = '' AND trim(full_name) <> ''");
 
   const defaults = [
     ["election_name", defaultElectionName || "Organization Election Portal"],
