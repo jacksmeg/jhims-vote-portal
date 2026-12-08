@@ -9275,6 +9275,7 @@ app.get("/admin/voters/:id(\\d+)/edit", requireAdmin, (req, res) => {
       id,
       staff_id AS staffId,
       phone_number AS phoneNumber,
+      first_name AS firstName,
       full_name AS fullName,
       department,
       has_voted AS hasVoted
@@ -9315,6 +9316,7 @@ app.post("/admin/voters/:id(\\d+)", requireAdmin, (req, res) => {
   const staffId = normalizeStaffId(req.body.staffId);
   const phoneNumber = normalizePhoneNumber(req.body.phoneNumber);
   const fullName = String(req.body.fullName || "").trim();
+  const firstName = String(req.body.firstName || fullName.split(/\s+/)[0] || "").trim();
   const department = String(req.body.department || "").trim();
 
   if (!staffId || !isLikelyPhoneNumber(phoneNumber)) {
@@ -9343,11 +9345,12 @@ app.post("/admin/voters/:id(\\d+)", requireAdmin, (req, res) => {
     SET
       staff_id = ?,
       phone_number = ?,
+      first_name = ?,
       full_name = ?,
       department = ?,
       updated_at = ?
     WHERE id = ?
-  `).run(staffId, phoneNumber, fullName, department, nowIso(), voterId);
+  `).run(staffId, phoneNumber, firstName, fullName, department, nowIso(), voterId);
 
   logAudit(req, "admin", req.session.admin.username, "voter_updated", {
     voterId,
