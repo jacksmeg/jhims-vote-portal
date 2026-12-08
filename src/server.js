@@ -26,7 +26,7 @@ const {
   runTransaction,
   setSetting,
 } = require("./db");
-const { ensureVoterTemplate, parseVoterWorkbook } = require("./helpers/excel");
+const { buildVoterImportTemplate, ensureVoterTemplate, parseVoterWorkbook } = require("./helpers/excel");
 const {
   isLikelyPhoneNumber,
   normalizePhoneNumber,
@@ -9033,8 +9033,17 @@ app.get("/admin/voters", requireAdmin, (req, res) => {
     voters,
     metrics,
     voterActivity,
-    templatePath: "/templates/staff-login-template.xlsx",
+    templatePath: "/admin/voters/import-template",
   });
+});
+
+app.get("/admin/voters/import-template", requireAdmin, async (req, res) => {
+  const settings = getElectionSettings();
+  const filename = `${toSafeFilename(settings.electionName)}-voter-import-template.xlsx`;
+  const workbook = await buildVoterImportTemplate(getVoterLoginMethod());
+  res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+  res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+  return res.send(Buffer.from(workbook));
 });
 
 app.get("/admin/voters/export/excel", requireAdmin, async (req, res) => {
@@ -9156,7 +9165,9 @@ app.post(
     }
 
     try {
-      const rows = await parseVoterWorkbook(req.file.path);
+      const voterLoginMethod = getVoterLoginMethod();
+      const firstNameLogin = voterLoginMethod === "username_staff_id";
+      const rows = await parseVoterWorkbook(req.file.path, { loginMethod: voterLoginMethod });
 
       if (rows.length === 0) {
         throw new Error("The uploaded file does not contain any voter rows.");
@@ -9174,11 +9185,15 @@ app.post(
           throw new Error(`Row ${row.__rowNumber}: staff_id is required.`);
         }
 
-        if (!firstName) {
-          throw new Error(`Row ${row.__rowNumber}: first_name or full_name is required.`);
+        if (firstNameLogin && !firstName) {
+          throw new Error(`Row ${row.__rowNumber}: first_name is required for first name login.`);
         }
 
-        if (!isLikelyPhoneNumber(phoneNumber)) {
+        if (firstNameLogin && !fullName) {
+          throw new Error(`Row ${row.__rowNumber}: full_name is required when first name login is selected.`);
+        }
+
+        if (!firstNameLogin && !isLikelyPhoneNumber(phoneNumber)) {
           throw new Error(
             `Row ${row.__rowNumber}: phone_number must be a valid registered phone number.`,
           );
