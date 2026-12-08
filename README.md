@@ -103,6 +103,7 @@ Required columns:
 
 - `staff_id`
 - `phone_number`
+- `first_name` (or `full_name`, from which the first name is derived)
 
 Optional columns:
 
