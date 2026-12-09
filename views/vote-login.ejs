@@ -168,6 +168,7 @@
                 </div>
               </label>
 
+              <% if (!usernameStaffIdLogin) { %>
               <label class="auth-field">
                 <span>PHONE NUMBER</span>
                 <div class="auth-field__control">
@@ -185,6 +186,7 @@
                   />
                 </div>
               </label>
+              <% } %>
 
               <% if (usernameStaffIdLogin) { %>
                 <label class="auth-field">
