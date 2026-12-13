@@ -1042,6 +1042,9 @@ function getElectionSettings() {
   const electionName = settings.election_name || defaultElectionName;
   return {
     electionName,
+    voterLoginMethod: settings.voter_login_method === "username_staff_id"
+      ? "username_staff_id"
+      : "staff_id_phone",
     organizationLogoPath: settings.organization_logo_path || "",
     phase: settings.election_phase || "setup",
     opensAt: settings.opens_at || "",
