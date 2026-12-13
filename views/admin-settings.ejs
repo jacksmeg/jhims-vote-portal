@@ -48,7 +48,7 @@
             <option value="username_staff_id" <%= settings.voterLoginMethod === 'username_staff_id' ? 'selected' : '' %>>First name and Staff ID</option>
           </select>
         </label>
-        <p>Applies immediately, including while voting is open. The username must match the full name in the voter list.</p>
+        <p>Applies immediately. Choose first name + Staff ID or Staff ID + registered phone number.</p>
         <button class="settings-primary-button" type="submit">Save Voter Login Method</button>
       </form>
       <form class="settings-form" action="/admin/settings" method="post">
